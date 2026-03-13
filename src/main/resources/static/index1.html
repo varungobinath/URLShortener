@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>URL Shortener</title>
+
+<style>
+
+body{
+    font-family: Arial;
+    background:#f4f4f4;
+    text-align:center;
+    margin-top:100px;
+}
+
+.container{
+    background:white;
+    width:420px;
+    margin:auto;
+    padding:30px;
+    border-radius:8px;
+    box-shadow:0 0 10px rgba(0,0,0,0.2);
+}
+
+input{
+    width:90%;
+    padding:10px;
+    margin:10px 0;
+}
+
+button{
+    padding:10px 20px;
+    margin:10px;
+    background:#4CAF50;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#45a049;
+}
+
+#result{
+    margin-top:20px;
+    font-weight:bold;
+}
+
+#analytics{
+    margin-top:20px;
+    text-align:left;
+}
+
+.copy-btn{
+    background:#2196F3;
+}
+
+.copy-btn:hover{
+    background:#1e87db;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>URL Shortener</h2>
+
+<input id="urlInput" placeholder="Enter URL">
+
+<br>
+
+<button onclick="shortenUrl()">Shorten</button>
+
+<div id="result"></div>
+
+<hr>
+
+<h3>Analytics</h3>
+
+<input id="codeInput" placeholder="Enter Short Code">
+
+<br>
+
+<button onclick="getStats()">Get Stats</button>
+
+<div id="analytics"></div>
+
+</div>
+
+<script>
+
+async function shortenUrl(){
+
+    let url=document.getElementById("urlInput").value;
+
+    if(!url){
+        alert("Please enter a URL");
+        return;
+    }
+
+    let response=await fetch("/shorten",{
+        method:"POST",
+        headers:{
+            "Content-Type":"application/json"
+        },
+        body:JSON.stringify({url:url})
+    });
+
+    let data=await response.json();
+
+    let shortUrl=data.shortUrl;
+
+    // Extract short code automatically
+    let code=shortUrl.split("/r/")[1];
+
+    document.getElementById("result").innerHTML=
+        "Short URL: <a href='"+shortUrl+"' target='_blank'>"+
+        shortUrl+"</a><br><br>"+
+        "<button class='copy-btn' onclick='copyUrl(\""+shortUrl+"\")'>Copy</button>";
+
+    // auto fill analytics input
+    document.getElementById("codeInput").value=code;
+}
+
+function copyUrl(url){
+    navigator.clipboard.writeText(url);
+    alert("Copied!");
+}
+
+async function getStats(){
+
+    let code=document.getElementById("codeInput").value;
+
+    if(!code){
+        alert("Enter short code");
+        return;
+    }
+
+    let response=await fetch("/stats/"+code);
+
+    if(!response.ok){
+        document.getElementById("analytics").innerHTML="No data found";
+        return;
+    }
+
+    let data=await response.json();
+
+    document.getElementById("analytics").innerHTML=
+        "<b>Original URL:</b> "+data.originalUrl+"<br>"+
+        "<b>Clicks:</b> "+data.clickCount+"<br>"+
+        "<b>Created:</b> "+data.createdAt+"<br>"+
+        "<b>Expiry:</b> "+data.expiryTime;
+
+}
+
+</script>
+
+</body>
+</html>
