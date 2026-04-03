@@ -6,8 +6,11 @@ import com.urlshortener.urlshortenerbackend.service.UrlService;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -21,18 +24,26 @@ public class UrlController {
     private UrlRepository repo;
 
     @PostMapping("/shorten")
-    public Map<String,Object> shorten(@RequestBody Map<String,String> request){
+    public ResponseEntity<?> shorten(@RequestBody Map<String,String> request) throws URISyntaxException{
 
         String url=request.get("url");
+
+        try{
+            URI uri = new URI(url);
+            if (uri.getScheme() == null || uri.getHost() == null) {
+                throw new URISyntaxException(url, "Missing scheme or host");
+            }
+        }catch(URISyntaxException e){
+            throw new URISyntaxException(url, "Invalid URL: "+ e.getReason());
+        }
 
         String code=service.shortenUrl(url);
 
         Map<String,Object> response=new HashMap<>();
 
-//        response.put("shortUrl","http://localhost:8080/r/"+code);
-        response.put("shortUrl","http://192.168.0.6:8080/r/"+code);
-        return response;
-
+       response.put("shortUrl","http://localhost:8080/r/"+code);
+        // response.put("shortUrl","http://192.168.0.6:8080/r/"+code);
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/r/{code}")
@@ -50,21 +61,21 @@ public class UrlController {
 
         repo.save(mapping);
 
-        response.sendRedirect(mapping.getOriginalUrl());
+        response.sendRedirect(mapping.getOriginalUrl(),302,true);
 
     }
 
     // Analytics API
     @GetMapping("/stats/{code}")
-    public Map<String,Object> getStats(@PathVariable String code){
+    public ResponseEntity<?> getStats(@PathVariable String code){
 
-        UrlMapping mapping=service.getUrl(code);
+        UrlMapping mapping=service.getUrl(code.trim());
 
         Map<String,Object> result=new HashMap<>();
 
         if(mapping==null){
             result.put("error","URL not found");
-            return result;
+            return ResponseEntity.status(404).body(result);
         }
 
         result.put("originalUrl",mapping.getOriginalUrl());
@@ -73,7 +84,7 @@ public class UrlController {
         result.put("createdAt",mapping.getCreatedAt());
         result.put("expiryTime",mapping.getExpiryTime());
 
-        return result;
+        return ResponseEntity.ok(result);
 
     }
 

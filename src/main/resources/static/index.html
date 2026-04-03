@@ -306,14 +306,14 @@
                     <div class="stat-label">Total Clicks</div>
                     <div class="stat-value" id="stat-clicks">0</div>
                 </div>
-                <div class="stat-item" style="flex: 1;">
-                    <div class="stat-label">Status</div>
-                    <div class="stat-value" style="color: var(--success)">Active</div>
+                <div class="stat-item" style="flex: 1">
+                    <div class="stat-label">Created At</div>
+                    <div class="stat-value" id="stat-date">-</div>
                 </div>
             </div>
             <div class="stat-item">
-                <div class="stat-label">Created At</div>
-                <div class="stat-value" id="stat-date">-</div>
+                <div class="stat-label">Expires At</div>
+                <div class="stat-value" id="stat-expiry">-</div>
             </div>
         </div>
     </div>
@@ -417,8 +417,11 @@
     }
 
     async function getStats() {
-        const code = document.getElementById("codeInput").value.trim();
-        const display = document.getElementById("analytics-output");
+        let code = document.getElementById("codeInput").value.trim(); // const -> let
+
+        if (code.includes("/r/")) {
+            code = code.substring(code.lastIndexOf("/r/") + 3).trim();
+        }
 
         if (!code) {
             setStatus("Enter a short code to track", "error");
@@ -426,6 +429,7 @@
         }
 
         setStatus("Fetching analytics...");
+        const display = document.getElementById("analytics-output");
         display.style.display = 'none';
 
         try {
@@ -440,8 +444,11 @@
 
             document.getElementById("stat-url").innerText = data.originalUrl;
             document.getElementById("stat-clicks").innerText = data.clickCount;
-            document.getElementById("stat-date").innerText = new Date(data.createdAt).toLocaleDateString() || data.createdAt;
-            
+            document.getElementById("stat-date").innerText = new Date(data.createdAt).toLocaleString();
+            document.getElementById("stat-expiry").innerText = data.expiryTime 
+                ? new Date(data.expiryTime).toLocaleString() 
+                : "No expiry";
+
             display.style.display = 'grid';
             setStatus("");
         } catch (err) {
